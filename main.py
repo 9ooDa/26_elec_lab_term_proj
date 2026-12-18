@@ -55,14 +55,14 @@ DELAY_CONTEXT_SIZE = 24_000
 # corr = np.correlate(sig[:DELAY_CONTEXT_SIZE], dis_[:DELAY_CONTEXT_SIZE], mode = 'full')
 sig_rms = librosa.feature.rms(y = ref)
 dis_rms = librosa.feature.rms(y = dis_)
-norm_sig = sig
+norm_sig = ref
 norm_dis = dis_ * (np.mean(sig_rms) / np.mean(dis_rms))
 corr = np.correlate(norm_sig[:DELAY_CONTEXT_SIZE], norm_dis[:DELAY_CONTEXT_SIZE], mode = 'full')
 delay = np.argmax(corr) - (len(sig[:DELAY_CONTEXT_SIZE]) - 1)
 
 if delay < 0:
-    print('[Warn] Not all of the played files were recorded (front parts).')
-    dis_ = np.concatenate((np.zeros(-delay), dis_))
+    print('[Warn] Recording lags the reference; trimming the leading {} samples.'.format(-delay))
+    dis_ = dis_[-delay:]
 
 delay = np.max([delay, 0])
 print('[Info]{:.2f} second delay in audio file'.format(delay / fs))
@@ -126,8 +126,9 @@ def freq_segSISNR(ref, dis, fs = 16_000, n_fft = 4096, win_length = 4096, hop_le
 
 # segsisnr, _ = freq_segSISNR(ref * 1., dis_rs * 1.)
 # frequency weighted
+ref_ = signal.lfilter(coeff_b, 1, ref) # filter both sides identically so they stay aligned
 dis_rs_ = signal.lfilter(coeff_b, 1, dis_rs)
-segsisnr, _ = freq_segSISNR(ref * 1., dis_rs_ * 1.)
+segsisnr, _ = freq_segSISNR(ref_ * 1., dis_rs_ * 1.)
 print('[Info]Segmental scale-invariant signal-to-noise(seg SI-SNR) score is {:.4f}'.format(segsisnr))
 
 # Save figure
